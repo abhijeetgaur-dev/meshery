@@ -625,9 +625,7 @@ func TestAdapterPingHandlerNormalizesAdapterLocation(t *testing.T) {
 			name:           "http-prefixed stored matches canonical query",
 			storedLocation: "http://" + adapterAddr,
 			queryAdapter:   adapterAddr,
-			// Lookup matches (not 400 ErrValidAdapter); gRPC dial fails on stored http:// scheme.
-			wantStatus:  http.StatusInternalServerError,
-			wantErrCode: ErrMeshClientCode,
+			wantStatus:     http.StatusOK,
 		},
 		{
 			name:           "unknown adapter returns ErrValidAdapter",

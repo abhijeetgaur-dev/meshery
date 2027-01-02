@@ -14,6 +14,12 @@
 
 import { CLOSE_CONSOLE_ENDED, type ControlMessage, type ConsoleCapabilities } from './protocol';
 
+/**
+ * The largest message the server accepts; it ends a console that sends more.
+ * Mirrors `maxInboundMessageSize` in `server/console/websocket.go`.
+ */
+const MAX_MESSAGE_BYTES = 64 * 1024;
+
 export type ConsoleStatus = 'connecting' | 'open' | 'closed';
 
 /** Why a console ended. */
@@ -76,10 +82,16 @@ export class ConsoleSocket {
     }
   }
 
-  /** Sends stdin bytes. Ignored unless the socket is open. */
+  /**
+   * Sends stdin bytes. Ignored unless the socket is open.
+   *
+   * A paste arrives in one piece, so anything too large for one message is split.
+   * Stdin is a byte stream, so a split inside a character does no harm.
+   */
   send(bytes: Uint8Array): void {
-    if (this.socket.readyState === WebSocket.OPEN) {
-      this.socket.send(bytes);
+    if (this.socket.readyState !== WebSocket.OPEN) return;
+    for (let start = 0; start < bytes.length; start += MAX_MESSAGE_BYTES) {
+      this.socket.send(bytes.subarray(start, start + MAX_MESSAGE_BYTES));
     }
   }
 

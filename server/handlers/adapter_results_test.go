@@ -656,3 +656,39 @@ func TestAdapterResultListenerRetries(t *testing.T) {
 		}
 	})
 }
+
+// TestMeshOpsHandlerNormalizesStoredAdapterLocation verifies that an http://-prefixed
+// stored adapter location is normalized before dialing, recording the operation owner,
+// and subscribing for adapter results.
+func TestMeshOpsHandlerNormalizesStoredAdapterLocation(t *testing.T) {
+	adapter := newResultAdapter(meshes.EventType_INFO, "done")
+	addr, _ := adapter.serve(t, "127.0.0.1:0")
+	h, p := newResultHandler(t)
+	user := &models.User{ID: uuid.Must(uuid.NewV4())}
+
+	prefixed := "http://" + addr
+	if code := runAdapterOperation(h, p, user, prefixed); code != http.StatusOK {
+		t.Fatalf("operation status = %d, want 200", code)
+	}
+
+	h.adapterResults.mu.Lock()
+	_, hasNormalized := h.adapterResults.byLocation[addr]
+	_, hasPrefixed := h.adapterResults.byLocation[prefixed]
+	h.adapterResults.mu.Unlock()
+	if !hasNormalized {
+		t.Errorf("expected result listener registered for normalized location %q", addr)
+	}
+	if hasPrefixed {
+		t.Errorf("unexpected result listener registered for raw prefixed location %q", prefixed)
+	}
+
+	h.adapterOperations.mu.Lock()
+	var ownerLocations []string
+	for _, owner := range h.adapterOperations.owners {
+		ownerLocations = append(ownerLocations, owner.location)
+	}
+	h.adapterOperations.mu.Unlock()
+	if len(ownerLocations) != 1 || ownerLocations[0] != addr {
+		t.Fatalf("recorded owner locations = %v, want [%q]", ownerLocations, addr)
+	}
+}

@@ -88,7 +88,8 @@ func (h *Handler) AdapterPingHandler(w http.ResponseWriter, req *http.Request, p
 		return
 	}
 
-	mClient, err := meshes.CreateClient(req.Context(), meshAdapters[aID].Location)
+	dialLoc := helpers.NormalizeAdapterLocation(meshAdapters[aID].Location)
+	mClient, err := meshes.CreateClient(req.Context(), dialLoc)
 	if err != nil {
 		h.log.Error(ErrMeshClient)
 		writeMeshkitError(w, ErrMeshClient, http.StatusInternalServerError)
@@ -369,7 +370,8 @@ func (h *Handler) MeshOpsHandler(w http.ResponseWriter, req *http.Request, prefO
 		}
 		configs = append(configs, string(kc))
 	}
-	mClient, err := meshes.CreateClient(req.Context(), meshAdapters[aID].Location)
+	dialLoc := helpers.NormalizeAdapterLocation(meshAdapters[aID].Location)
+	mClient, err := meshes.CreateClient(req.Context(), dialLoc)
 	if err != nil {
 		h.log.Error(ErrMeshClient)
 		writeMeshkitError(w, ErrMeshClient, http.StatusInternalServerError)
@@ -390,12 +392,12 @@ func (h *Handler) MeshOpsHandler(w http.ResponseWriter, req *http.Request, prefO
 	// operation's events before ApplyOperation returns.
 	h.adapterOperations.record(operationID.String(), adapterOperationOwner{
 		userID:   user.ID.String(),
-		location: meshAdapters[aID].Location,
+		location: dialLoc,
 		provider: provider,
 		token:    token,
 	})
 	// Without a listener the result would be lost, so don't start the operation.
-	if err := h.listenForAdapterResults(req.Context(), meshAdapters[aID].Location); err != nil {
+	if err := h.listenForAdapterResults(req.Context(), dialLoc); err != nil {
 		h.adapterOperations.forget(operationID.String())
 		h.log.Error(ErrApplyChange(err))
 		writeMeshkitError(w, ErrApplyChange(err), http.StatusInternalServerError)

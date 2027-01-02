@@ -73,7 +73,7 @@ func (h *Handler) GetEnvironments(w http.ResponseWriter, req *http.Request, _ *m
 		writeJSONError(w, "orgId is required", http.StatusBadRequest)
 		return
 	}
-	resp, err := provider.GetEnvironments(token, q.Get("page"), q.Get("pagesize"), q.Get("search"), q.Get("order"), q.Get("filter"), orgID)
+	resp, err := provider.GetEnvironments(token, q.Get("page"), pageSizeQueryParam(q), q.Get("search"), q.Get("order"), q.Get("filter"), orgID)
 	if err != nil {
 		if isPaginationError(err) {
 			writeMeshkitError(w, err, http.StatusBadRequest)
@@ -116,7 +116,7 @@ func (h *Handler) GetEnvironmentByIDHandler(w http.ResponseWriter, r *http.Reque
 	}
 	resp, err := provider.GetEnvironmentByID(r, environmentID, orgID)
 	if err != nil {
-		handlerErr := ErrGetEnvironment(err)
+		handlerErr := httputil.PreserveProviderResponseMetadata(ErrGetEnvironment(err), err)
 		h.logErr(handlerErr)
 		status := providerStatus(err)
 		if isNotFoundError(err, status) {
@@ -183,7 +183,7 @@ func (h *Handler) SaveEnvironment(w http.ResponseWriter, req *http.Request, _ *m
 	}
 	resp, err := provider.SaveEnvironment(req, &environment, "", false)
 	if err != nil {
-		handlerErr := ErrSaveEnvironment(err)
+		handlerErr := httputil.PreserveProviderResponseMetadata(ErrSaveEnvironment(err), err)
 		h.logErr(handlerErr)
 		writeMeshkitError(w, handlerErr, providerStatus(err))
 		return
@@ -209,7 +209,7 @@ func (h *Handler) DeleteEnvironmentHandler(w http.ResponseWriter, r *http.Reques
 	}
 	_, err := provider.DeleteEnvironment(r, environmentID)
 	if err != nil {
-		handlerErr := ErrDeleteEnvironment(err)
+		handlerErr := httputil.PreserveProviderResponseMetadata(ErrDeleteEnvironment(err), err)
 		h.logErr(handlerErr)
 		status := providerStatus(err)
 		if isNotFoundError(err, status) {
@@ -251,7 +251,7 @@ func (h *Handler) UpdateEnvironmentHandler(w http.ResponseWriter, req *http.Requ
 	environment.Name = strings.TrimSpace(environment.Name)
 	resp, err := provider.UpdateEnvironment(req, &environment, environmentID)
 	if err != nil {
-		handlerErr := ErrUpdateEnvironment(err)
+		handlerErr := httputil.PreserveProviderResponseMetadata(ErrUpdateEnvironment(err), err)
 		h.logErr(handlerErr)
 		status := providerStatus(err)
 		if isNotFoundError(err, status) {
@@ -295,7 +295,7 @@ func (h *Handler) AddConnectionToEnvironmentHandler(w http.ResponseWriter, r *ht
 	}
 	resp, err := provider.AddConnectionToEnvironment(r, environmentID, connectionID)
 	if err != nil {
-		handlerErr := ErrEnvironmentConnection(err, "assign connection to")
+		handlerErr := httputil.PreserveProviderResponseMetadata(ErrEnvironmentConnection(err, "assign connection to"), err)
 		h.logErr(handlerErr)
 		writeMeshkitError(w, handlerErr, providerStatus(err))
 		return
@@ -321,7 +321,7 @@ func (h *Handler) RemoveConnectionFromEnvironmentHandler(w http.ResponseWriter, 
 	}
 	resp, err := provider.RemoveConnectionFromEnvironment(r, environmentID, connectionID)
 	if err != nil {
-		handlerErr := ErrEnvironmentConnection(err, "remove connection from")
+		handlerErr := httputil.PreserveProviderResponseMetadata(ErrEnvironmentConnection(err, "remove connection from"), err)
 		h.logErr(handlerErr)
 		writeMeshkitError(w, handlerErr, providerStatus(err))
 		return
@@ -342,13 +342,13 @@ func (h *Handler) GetConnectionsOfEnvironmentHandler(w http.ResponseWriter, r *h
 		return
 	}
 	q := r.URL.Query()
-	resp, err := provider.GetConnectionsOfEnvironment(r, environmentID, q.Get("page"), q.Get("pagesize"), q.Get("search"), q.Get("order"), q.Get("filter"))
+	resp, err := provider.GetConnectionsOfEnvironment(r, environmentID, q.Get("page"), pageSizeQueryParam(q), q.Get("search"), q.Get("order"), q.Get("filter"))
 	if err != nil {
 		if isPaginationError(err) {
 			writeMeshkitError(w, err, http.StatusBadRequest)
 			return
 		}
-		handlerErr := ErrEnvironmentConnection(err, "list the connections of")
+		handlerErr := httputil.PreserveProviderResponseMetadata(ErrEnvironmentConnection(err, "list the connections of"), err)
 		h.logErr(handlerErr)
 		writeMeshkitError(w, handlerErr, providerStatus(err))
 		return

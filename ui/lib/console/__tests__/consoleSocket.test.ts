@@ -17,9 +17,14 @@ class FakeWebSocket {
   onerror: (() => void) | null = null;
 
   closeCalls: Array<{ code?: number; reason?: string }> = [];
+  sent: Array<Uint8Array | string> = [];
 
   constructor(public url: string) {
     FakeWebSocket.instances.push(this);
+  }
+
+  send(data: Uint8Array | string) {
+    this.sent.push(data);
   }
 
   close(code?: number, reason?: string) {
@@ -47,6 +52,27 @@ const openSocket = (handlers: { onClose?: (info: ConsoleClosed) => void } = {}) 
   const socket = new ConsoleSocket('ws://localhost/console', handlers);
   return { socket, fake: FakeWebSocket.instances.at(-1)! };
 };
+
+describe('ConsoleSocket stdin', () => {
+  // The server ends a console that sends a message over 64 KiB, and a paste
+  // reaches the socket in one piece.
+  it.each([
+    { bytes: 1, frames: [1] },
+    { bytes: 65536, frames: [65536] },
+    { bytes: 65537, frames: [65536, 1] },
+    { bytes: 150000, frames: [65536, 65536, 18928] },
+  ])('sends $bytes bytes in frames the server accepts', ({ bytes, frames }) => {
+    const { socket, fake } = openSocket();
+    fake.readyState = FakeWebSocket.OPEN;
+    const input = Uint8Array.from({ length: bytes }, (_, i) => i % 251);
+
+    socket.send(input);
+
+    const sent = fake.sent as Uint8Array[];
+    expect(sent.map((frame) => frame.length)).toEqual(frames);
+    expect(sent.flatMap((frame) => Array.from(frame))).toEqual(Array.from(input));
+  });
+});
 
 describe('ConsoleSocket close reporting', () => {
   it('reports a client-initiated close of a CONNECTING socket as graceful', () => {

@@ -16,6 +16,9 @@ p50, p90, and p99) and the achieved queries per second. The details above the
 chart also show the number of connections the test used, when the result
 includes it. Check this value when you compare runs with different concurrency.
 
+With the local provider, a profile lists its results newest first, by the time
+each test started.
+
 The **Performance** dashboard calendar uses the clock time in each saved run's
 timestamp. For example, a run recorded at `19:12:58.295+05:30` has a calendar
 start time of `19:12:58.295`. If the browser's clock repeats an hour, the

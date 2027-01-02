@@ -73,6 +73,7 @@ List methods on the `Provider` interface and how each implementation handles the
 - `GetUsers`, `GetSchedules` and `GetSchedule` are not supported by the local provider, which answers `ErrLocalProviderSupport`.
 - `GetViewsOfWorkspace` and `GetTeamsOfWorkspace` pass their inputs on locally, but Meshery's own database has no views or teams tables, so the local provider always lists none.
 - `GetOrganizations` and `GetUsersKeys` forward `filter` on the remote provider. The local provider reads the same argument as an `updated_at` lower bound instead.
+- `FetchResults` and `FetchAllResults` take no `order` on the local provider: both list results newest first through `orderResultsNewestFirst` in `server/models/meshery_results_persister.go`, which sorts by `julianday(test_start_time)` with `id` as the tiebreaker so pages stay stable. A new local query over results should call that helper rather than order by `test_start_time` directly, because the stored timestamps carry an offset and fractional seconds that a plain string sort gets wrong.
 
 The other "remote only" entries are inputs the local provider drops. When you make it honour one, change the entry to "both" and add the input to the suite in the same pull request.
 

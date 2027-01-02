@@ -6,6 +6,7 @@ import CustomToolbarSelect from '../CustomToolbarSelect';
 import MesheryChart from '../MesheryChart';
 import MesheryResultDialog from '../MesheryResultDialog';
 import { useNotification } from '../../utils/hooks/useNotification';
+import { formatApiErrorWithContext } from '@/utils/helpers/meshkitError';
 import { EVENT_TYPES } from '../../lib/event-types';
 import { Box, IconButton, NoSsr, TableRow, TableCell, TableSortLabel } from '@sistent/sistent';
 import { useLazyGetResultsQuery } from '@/rtk-query/meshResult';
@@ -67,9 +68,8 @@ const MesheryResults = () => {
   const handleError = useCallback(
     (error) => {
       notify({
-        message: `There was an error fetching results: ${error.message || 'Unknown error'}`,
+        message: formatApiErrorWithContext(error, 'There was an error fetching results'),
         event_type: EVENT_TYPES.ERROR,
-        details: error.toString(),
       });
     },
     [notify],
